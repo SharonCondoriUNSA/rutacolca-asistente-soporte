@@ -1,0 +1,4 @@
+Comando: python -m pytest -q tests
+
+...............                                                          [100%]
+15 passed in 0.07s
