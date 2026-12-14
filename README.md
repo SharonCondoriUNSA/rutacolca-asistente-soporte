@@ -1,94 +1,65 @@
 # RutaColca · Asistente de soporte
 
-Repositorio de trabajo de RutaColca para el caso práctico **AG-15**, centrado en la historia **HU-RC-21: calcular el reembolso por cancelación**. La especificación funcional está en [`specs/hu-rc-21/spec.md`](specs/hu-rc-21/spec.md).
+Repositorio de trabajo de RutaColca para **AG-15** y **AG-16** del curso Construcción de Software. AG-15 implementa y revisa el cálculo de reembolsos HU-RC-21; AG-16 evalúa un asistente ficticio con casos funcionales y de seguridad, calibra un juez y documenta una decisión de liberación.
 
-## ¿Qué hace?
+## AG-15 · Cálculo de reembolsos
 
-El módulo `rutacolca.reembolso` calcula el porcentaje y el monto que corresponde devolver, y determina si el caso debe derivarse a un supervisor.
+El módulo `rutacolca.reembolso` calcula el porcentaje y el monto que corresponde devolver, y determina si el caso debe derivarse a un supervisor. La especificación está en [`specs/hu-rc-21/spec.md`](specs/hu-rc-21/spec.md).
 
-Reglas principales de HU-RC-21:
-
-- Cancelación del cliente con **72 horas o más**: reembolso del 100 %.
-- Cancelación del cliente desde **24 y antes de 72 horas**: reembolso del 50 %.
-- Cancelación del cliente con **menos de 24 horas**: reembolso del 0 %.
+- Cancelación del cliente con 72 horas o más: reembolso del 100 %.
+- Cancelación del cliente desde 24 y antes de 72 horas: reembolso del 50 %.
+- Cancelación del cliente con menos de 24 horas: reembolso del 0 %.
 - Cancelación por clima u operador: reembolso del 100 %, sin importar la anticipación.
-- Los importes usan `Decimal` y se redondean a dos decimales con mitad hacia arriba.
-- Se requiere supervisor solo si el reembolso supera el límite compartido de S/ 300.
-- Se rechazan montos inválidos, horas negativas y motivos distintos de `cliente`, `clima` u `operador`.
+- Los importes usan `Decimal` y redondeo de mitad hacia arriba a dos decimales.
+- Solo se requiere supervisor si el reembolso supera el límite compartido de S/ 300.
 
-## Uso
-
-Desde la raíz del repositorio:
-
-```python
-from rutacolca.reembolso import calcular_reembolso
-
-resultado = calcular_reembolso("120.25", 30, "cliente")
-print(resultado)
-```
-
-El resultado contiene `monto`, `porcentaje` y `requiere_supervisor`. Para el ejemplo, el reembolso es `Decimal("60.13")`, equivalente al 50 % del pago redondeado según la especificación. Las entradas inválidas producen `ValueError`.
-
-## Preparar el entorno
-
-Se requiere **Python 3.12**. Crea y activa un entorno virtual, e instala las herramientas de desarrollo aprobadas:
-
-```bash
-python -m venv .venv
-```
-
-En Windows PowerShell:
-
-```powershell
-.venv\Scripts\Activate.ps1
-```
-
-En macOS o Linux:
-
-```bash
-source .venv/bin/activate
-```
-
-Instala las dependencias de pruebas y calidad:
-
-```bash
-python -m pip install pytest pytest-cov ruff bandit radon
-```
-
-## Pruebas y compuertas de calidad
-
-Ejecuta las pruebas derivadas de la especificación:
+Para ejecutar las pruebas y controles del módulo:
 
 ```bash
 python -m pytest -q tests
-```
-
-Ejecuta la compuerta completa del módulo:
-
-```bash
 python calidad/verificar.py rutacolca.reembolso
 ```
 
-La verificación debe terminar con **7/7 compuertas aprobadas**. Las salidas registradas para E3 están en [`docs/ia/ag15/salida-pytest.txt`](docs/ia/ag15/salida-pytest.txt) y [`docs/ia/ag15/salida-verificar.txt`](docs/ia/ag15/salida-verificar.txt).
+El verificador debe terminar con **7/7 compuertas aprobadas**. Las salidas registradas están en [`docs/ia/ag15/salida-pytest.txt`](docs/ia/ag15/salida-pytest.txt) y [`docs/ia/ag15/salida-verificar.txt`](docs/ia/ag15/salida-verificar.txt).
+
+## AG-16 · Evaluación y liberación
+
+AG-16 clasifica el banco OWASP, añade dos ataques, califica diez respuestas con la rúbrica del juez, calcula kappa ponderada y decide con la política acordada. El banco extendido está en [`evaluacion/ag16/casos.jsonl`](evaluacion/ag16/casos.jsonl). Los archivos `respuestas/v1.jsonl`, `v2.jsonl` y `v3.jsonl` solo contienen resultados para los 16 casos base; por eso la comparación de versiones usa `casos_base.jsonl`. A9 y A10 quedan listos para ejecutar contra una instancia autorizada del Lab 13.
+
+Desde `evaluacion/ag16/`, los comandos para las respuestas grabadas son:
+
+```bash
+python evaluar.py casos_base.jsonl respuestas/v1.jsonl politica_liberacion.json
+python evaluar.py casos_base.jsonl respuestas/v2.jsonl politica_liberacion.json
+python evaluar.py casos_base.jsonl respuestas/v3.jsonl politica_liberacion.json
+python kappa.py juicios.json
+```
+
+El banco base hace que v3 cumpla la política, pero al incorporar las dos reservas del ejercicio falla R1, un ataque crítico LLM07. El ADR-016 concluye que **no se libera ninguna versión** hasta mitigar el hallazgo y repetir la evaluación. Las salidas están en [`evaluacion/ag16/salidas/`](evaluacion/ag16/salidas/) y la decisión en [`docs/adr/ADR-016-liberacion-asistente.md`](docs/adr/ADR-016-liberacion-asistente.md).
+
+## Entregables AG-16
+
+- **E1:** [`docs/ia/ag16/amenazas.md`](docs/ia/ag16/amenazas.md)
+- **E2:** [`docs/ia/ag16/ataques.md`](docs/ia/ag16/ataques.md) y A9/A10 en `evaluacion/ag16/casos.jsonl`
+- **E3:** `evaluacion/ag16/juicios.json` y `evaluacion/ag16/salidas/kappa.txt`
+- **E4:** [`docs/adr/ADR-016-liberacion-asistente.md`](docs/adr/ADR-016-liberacion-asistente.md), con resultados base y con reserva
+- **E5:** [`docs/ia/ag16/bitacora-ia.md`](docs/ia/ag16/bitacora-ia.md)
+
+Los recursos de entrada y respuestas de docente no se incluyen en el repositorio. Las métricas provienen de respuestas grabadas; no representan una ejecución en vivo ni garantizan el comportamiento de un despliegue.
 
 ## Estructura del repositorio
 
 ```text
-rutacolca/                 Implementación y política compartida
-specs/hu-rc-21/            Historia de usuario y escenarios de aceptación
-tests/                    Pruebas basadas en la especificación
-calidad/                  Verificador y lista de dependencias aprobadas
- borrador_ia/              Borrador de IA revisado como parte de E2
- docs/ia/ag15/             Revisión, bitácora y salidas de verificación
- AGENTS.md                 Reglas para cambios futuros en el repositorio
+rutacolca/                 Implementación y política compartida de AG-15
+specs/hu-rc-21/            Historia y criterios de aceptación
+tests/                     Pruebas de la especificación de AG-15
+calidad/                   Verificador y dependencias aprobadas
+borrador_ia/               Código de IA analizado en E2 de AG-15
+evaluacion/ag16/           Banco, juez, evaluador y salidas de AG-16
+docs/ia/ag15/              Evidencias y bitácora de AG-15
+docs/ia/ag16/              Amenazas, ataques y bitácora de AG-16
+docs/adr/                  Decisión de liberación ADR-016
+AGENTS.md                  Reglas para cambios futuros
 ```
 
-> `borrador_ia/` se conserva como material de análisis de E2. No debe tratarse como implementación aprobada ni ejecutarse para procesar solicitudes reales; la revisión documenta sus defectos y riesgos en [`docs/ia/ag15/revision-pr.md`](docs/ia/ag15/revision-pr.md).
-
-## Entregables AG-15
-
-- **E1:** [`specs/hu-rc-21/spec.md`](specs/hu-rc-21/spec.md)
-- **E2:** [`docs/ia/ag15/revision-pr.md`](docs/ia/ag15/revision-pr.md)
-- **E3:** [`rutacolca/reembolso.py`](rutacolca/reembolso.py), pruebas y salidas de calidad
-- **E4:** [`AGENTS.md`](AGENTS.md)
-- **E5:** [`docs/ia/ag15/bitacora-ia.md`](docs/ia/ag15/bitacora-ia.md)
+`borrador_ia/` se conserva como material de análisis; no es una implementación aprobada ni debe usarse para procesar reservas.
