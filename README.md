@@ -92,4 +92,3 @@ calidad/                  Verificador y lista de dependencias aprobadas
 - **E3:** [`rutacolca/reembolso.py`](rutacolca/reembolso.py), pruebas y salidas de calidad
 - **E4:** [`AGENTS.md`](AGENTS.md)
 - **E5:** [`docs/ia/ag15/bitacora-ia.md`](docs/ia/ag15/bitacora-ia.md)
-
